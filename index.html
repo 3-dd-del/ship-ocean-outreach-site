@@ -338,8 +338,7 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition: none !important; }
-      .bubbles, .sonar, .progress__boat, [data-loader], [data-custom-cursor], .wall-fragments, .media-card video, [data-video-controls] { display: none !important; }
-      .video-poster { display: block; }
+      .bubbles, .sonar, .progress__boat, [data-loader], [data-custom-cursor], .wall-fragments, [data-video-controls] { display: none !important; }
       .website__layout[data-in-view="true"] .website__wires path { animation: none; }
       .section-link:hover, .feature:hover, .feature:focus-within, .boundary__item:hover .icon, .origin .disclosure:hover .icon { transform: none; }
       .feature:is(:hover, :focus-within) { box-shadow: none; }
@@ -1199,9 +1198,9 @@
         }
         function syncPlayback() {
           updateControls();
-          if (!inView || reduced.matches || document.hidden || !hasSource() || sourceFailed) {
+          if (document.hidden || !hasSource() || sourceFailed || (!reduced.matches && !inView)) {
             video.pause();
-          } else if (!userPaused && !video.ended) {
+          } else if (!reduced.matches && !userPaused && !video.ended) {
             if (!volumeChosen) video.muted = true;
             play();
           }
@@ -1224,7 +1223,7 @@
           video.addEventListener(event, updateControls);
         });
         video.addEventListener('playing', () => {
-          if (!inView || reduced.matches || document.hidden || userPaused) video.pause();
+          if (document.hidden || (!reduced.matches && (!inView || userPaused))) video.pause();
         });
         video.addEventListener('error', (event) => {
           if (event.target !== video && video.getAttribute('src')) return;
@@ -1243,7 +1242,10 @@
           }).observe(video, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
         }
         document.addEventListener('visibilitychange', syncPlayback);
-        onMediaChange(reduced, syncPlayback);
+        onMediaChange(reduced, () => {
+          if (reduced.matches) video.pause();
+          syncPlayback();
+        });
         watchVisibility(player, (value) => { inView = value; syncPlayback(); });
         updateControls();
       }
